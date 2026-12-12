@@ -3,11 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar — pre-token protocols ranked by implied value</title>
+<title>Token Launch Radar — radar-3</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<main id="app" aria-busy="true"></main>
+<header class="top">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"></div>
+    <div>
+      <h1>Token Launch Radar</h1>
+      <p class="sub">Pre-token protocols ranked by implied token value · model radar-3 · snapshot <span id="asof">…</span></p>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="board" role="tab">Board</button>
+  <button class="tab" data-tab="watchlist" role="tab">Watchlist 40</button>
+  <button class="tab" data-tab="insights" role="tab">Insights</button>
+  <button class="tab" data-tab="traded" role="tab">Already traded (calibration)</button>
+  <button class="tab" data-tab="method" role="tab">Methodology</button>
+</nav>
+
+<section id="view-board">
+  <div class="filters">
+    <input id="f-search" type="search" placeholder="Search name or slug…" aria-label="Search">
+    <select id="f-category" aria-label="Category"><option value="">All categories</option></select>
+    <select id="f-chain" aria-label="Chain"><option value="">All chains</option></select>
+    <label>TVL ≥ <select id="f-tvl">
+      <option value="0">any</option><option value="10000000">$10M</option>
+      <option value="50000000">$50M</option><option value="100000000">$100M</option>
+      <option value="500000000">$500M</option></select></label>
+    <label>7d growth ≥ <select id="f-growth">
+      <option value="-999">any</option><option value="0">0%</option>
+      <option value="5">+5%</option><option value="20">+20%</option></select></label>
+    <label>Score ≥ <select id="f-score">
+      <option value="0">any</option><option value="50">50</option>
+      <option value="65">65</option><option value="80">80</option></select></label>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="tablewrap">
+    <table id="board">
+      <thead><tr>
+        <th data-key="rank" class="num sortable">Rank</th>
+        <th data-key="previous_rank" class="num sortable">Δ vs radar-2</th>
+        <th data-key="name" class="sortable">Protocol</th>
+        <th data-key="category" class="sortable">Category</th>
+        <th data-key="implied_value_usd" class="num sortable">Implied value</th>
+        <th data-key="tvl_usd" class="num sortable">TVL</th>
+        <th data-key="change_7d" class="num sortable">TVL 7d</th>
+        <th data-key="multiple" class="num sortable">Multiple</th>
+        <th data-key="age_days" class="num sortable">Age</th>
+        <th data-key="score" class="num sortable">Score</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty" hidden>No protocol matches these filters. Loosen one and the board comes back.</p>
+  </div>
+  <p class="note">★ = house watchlist (TVL ≥ $50M, no token recorded). Click a row for the score breakdown and farm plan.
+  Implied value is this model's claim from the snapshot's own figures, never a promise a token launches.</p>
+</section>
+
+<section id="view-insights" hidden>
+  <div class="insights" id="insights-body"></div>
+</section>
+
+<section id="view-traded" hidden>
+  <p class="note">These protocols already record a trading token, so they are never board rows.
+  They are the calibration set: their live mcap/TVL multiples price the pre-token board.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">mcap/TVL</th></tr></thead>
+    <tbody id="traded-rows"></tbody>
+  </table></div>
+</section>
+
+<section id="view-method" hidden>
+  <div class="method" id="method-body"></div>
+</section>
+
+<aside id="drawer" hidden aria-label="Protocol detail">
+  <button id="drawer-close" aria-label="Close detail">×</button>
+  <div id="drawer-body"></div>
+</aside>
+<div id="scrim" hidden></div>
+
 <script src="../data.js"></script>
 <script src="app.js"></script>
 </body>

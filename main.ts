@@ -1,10 +1,11 @@
-// Token radar entry (Node 22, standard library only).
+// Token launch radar entry "radar-3" (Node 22, standard library only).
 //
 // Reads the sealed snapshot at /input/snapshot.json (or --input <file|dir>),
-// scores every pre-token protocol with lib/model.ts, writes the ranked board
-// to /output/board.json, writes the dashboard dataset to /output/data.js,
-// copies dashboard/ and screenshots/ into /output, and writes
-// /output/dossier.json last with the vendored make.fun library.
+// scores every pre-token protocol with the five-component model in
+// lib/model.ts, writes the ranked board to /output/board.json, writes the
+// dashboard dataset to /output/data.js (same rows, so page and board can
+// never disagree), copies dashboard/ and screenshots/ into /output, and
+// writes /output/dossier.json last with the vendored make.fun library.
 //
 // Local run: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
 
@@ -35,7 +36,7 @@ if (!existsSync(inputFile)) {
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
-const { board, radar, model } = buildRadar(snapshot);
+const { board, radar } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
 if (issue !== null) {
   process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
@@ -62,8 +63,8 @@ function copyFiles(from: string, to: string): string[] {
 
 copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
-if (shots.length < 3) {
-  process.stderr.write(`token radar: screenshots/ holds ${shots.length} images: hand in 3\n`);
+if (shots.length < 3 || shots.length > 4) {
+  process.stderr.write(`token radar: screenshots/ holds ${shots.length} images: hand in 3 or 4\n`);
   process.exit(1);
 }
 for (const name of shots) {
@@ -79,6 +80,8 @@ writeFileSync(
 );
 
 process.stdout.write(
-  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} watchlist, ${board.length} rows ranked, ` +
-    `base multiple ${model.base_multiple} calibrated on ${model.calibration_sample} live protocols\n`,
+  `token radar: ${snapshot.protocols.length} protocols, ${radar.counts.pre_token} pre-token, ` +
+    `${snapshot.watchlist.length} watchlist, ${board.length} rows ranked, ` +
+    `global median multiple ${radar.calibration.global_median_multiple} on ${radar.calibration.live_protocols} live protocols, ` +
+    `validation spearman ${radar.validation.spearman_score_without_growth_vs_change_7d}\n`,
 );
