@@ -109,6 +109,8 @@ snapshot beyond the stated fits. Weaknesses: R² 0.19 on the size curve
 (category blend carries the rest), odds label is a proxy, curator TVL is
 other protocols' vaults even after discounting, USDD (stablecoin issuer)
 stays on the board under CDP multiples with that justification stated.
+The bootstrap bands assume the calibration set is exchangeable; a regime
+change in how tokens launch would widen every band on the board.
 
 ## Reproducibility
 
