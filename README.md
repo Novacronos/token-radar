@@ -39,6 +39,16 @@ snapshot write identical bytes.
   the effect of fitting (rather than weighting by hand) is visible row
   by row instead of asserted.
 - **★** marks the house watchlist, covered in full on the board.
+- **Implied value** assumes the protocol's record stays as it is. It is
+  the model's claim from the snapshot's own figures, never a promise
+  that a token launches or that farming pays.
+- **Farm cost** in the detail drawer is the estimated all-in cost of
+  the stated 90-day plan at its tier, gas included. Compare it with
+  the verdict before committing capital; the exit rule in every plan
+  caps the loss if nothing launches.
+- **Flags** under the reason line state every discount and every
+  missing input the row carries. A flagged row is not a worse row; it
+  is a row whose uncertainty is named instead of hidden.
 
 ## Layout
 
