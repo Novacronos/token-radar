@@ -112,6 +112,19 @@ stays on the board under CDP multiples with that justification stated.
 The bootstrap bands assume the calibration set is exchangeable; a regime
 change in how tokens launch would widen every band on the board.
 
+## What the verdicts mean in practice
+
+A **farm** verdict is not "this token will launch". It is the narrower
+claim that, at this snapshot, the fitted odds and composite score justify
+the stated 90-day cost against the alternatives on the same board. A
+**watch** verdict means the value case is real but the launch case is
+not yet: revisit when odds move, a points program appears, or TVL growth
+turns. A **skip** verdict means the plan's cost buys better odds
+elsewhere on the board today; it is a statement about opportunity cost,
+not about the protocol's quality. Verdicts recompute from the same rows
+as the board, so the dashboard filter, the detail drawer and this file
+cannot disagree about them.
+
 ## Reproducibility
 
 Node 22, standard library only, no network, fixed bootstrap seed.

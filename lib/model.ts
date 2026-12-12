@@ -32,6 +32,16 @@
 // is silently dropped. Validation is reported as measured, including
 // when it is unflattering; no parameter is tuned to this one snapshot
 // beyond the stated fits, which are re-estimated from the data itself.
+//
+// Self-review (radar-4): the largest remaining weakness is that the odds
+// label is a proxy — "records a token" mixes protocols that launched
+// years ago with ones that launched last month, so odds estimate launch
+// propensity, not launch timing. The size curve's R² of 0.19 means the
+// category blend still carries most of the multiple; a richer snapshot
+// (fees, revenue) would let quality enter directly instead of through
+// longevity and reach proxies. Growth and tailwind remain mildly
+// redundant by construction; the leave-one-out tailwind and the lower
+// tailwind weight bound that redundancy rather than removing it.
 
 import { PREVIOUS_RANK } from './previous.ts';
 

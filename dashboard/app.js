@@ -64,6 +64,7 @@
     var tvl = Number($('f-tvl').value);
     var growth = Number($('f-growth').value);
     var score = Number($('f-score').value);
+    var verdict = $('f-verdict').value;
     return rows.filter(function (r) {
       if (state.tab === 'watchlist' && !r.watchlist) return false;
       if (q && (r.name + ' ' + r.slug).toLowerCase().indexOf(q) < 0) return false;
@@ -72,6 +73,7 @@
       if (r.tvl_usd < tvl) return false;
       if (growth > -999 && (r.change_7d === null || r.change_7d < growth)) return false;
       if (r.score < score) return false;
+      if (verdict && r.verdict !== verdict) return false;
       return true;
     });
   }
@@ -122,7 +124,7 @@
       render();
     });
   });
-  ['f-search', 'f-category', 'f-chain', 'f-tvl', 'f-growth', 'f-score'].forEach(function (id) {
+  ['f-search', 'f-category', 'f-chain', 'f-tvl', 'f-growth', 'f-score', 'f-verdict'].forEach(function (id) {
     $(id).addEventListener('input', render);
     $(id).addEventListener('change', render);
   });
