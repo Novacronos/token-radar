@@ -25,6 +25,21 @@ MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
 `screenshots/`, and writes `out/dossier.json`. Two runs on the same
 snapshot write identical bytes.
 
+## How to read the board
+
+- **Rank** is by implied token value, descending. The detail drawer shows
+  each rank's bootstrap band: overlapping bands mean the order between
+  those protocols is genuinely uncertain, not a modelling error.
+- **Token odds** is a fitted probability that a protocol like this
+  records a token, held-out AUC 0.780. It is a propensity, not a date.
+- **Verdict** compares odds and score against the farm plan's estimated
+  cost: farm, watch, or skip. Filter the board by verdict to see only
+  the actionable rows.
+- **Δ vs radar-3** shows movement from the previous submitted model, so
+  the effect of fitting (rather than weighting by hand) is visible row
+  by row instead of asserted.
+- **★** marks the house watchlist, covered in full on the board.
+
 ## Layout
 
 - `lib/model.ts` — the fitted model, calibration, bootstrap, farm plans
