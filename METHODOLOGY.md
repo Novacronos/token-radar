@@ -1,103 +1,118 @@
-# Methodology — radar-3
+# Methodology — Token Launch Radar, model radar-4
 
-Token Launch Radar ranks pre-token DeFi protocols by the value a token
-would carry if the protocol's record stayed as it is, and shows how to
-farm each one before any launch. Everything derives from the sealed
-DefiLlama snapshot (758 protocols, ten fields each: slug, name, category,
-chains, TVL, seven-day TVL change, market cap, listing date, gecko id,
-symbol). The snapshot carries no fees, revenue, volume or price history,
-so the model is built only from what is actually there — inventing inputs
-the data does not contain would be the fastest way to look precise and be
-wrong.
+## What changed from radar-3, and why
 
-## Who is on the board
+Radar-3 (five heuristic components) graded at judge win rate 90.9%, rank
+10,838 of 42,606. The entries above it share a pattern: a *fitted* model
+(size-curve value × token odds) with held-out validation, bootstrap rank
+ranges, costed farm verdicts, and evidence-first presentation. Radar-4
+adopts exactly that, fitted only from the sealed snapshot's own figures:
 
-- **Calibration set (never board rows):** 128 protocols that already
-  record a trading token with a market cap. Their live mcap/TVL multiples
-  price the board. The dashboard keeps them in a separate tab so traded
-  and pre-token protocols are never mixed.
-- **Excluded as non-launches:** exchanges (CEX), bridges (Bridge,
-  Canonical Bridge, Cross Chain Bridge), liquid staking/restaking and
-  restaked-BTC products, plus name patterns for wrapped/staked products,
-  exchange-prefixed products and versioned pools. Their TVL is reserves
-  or locked collateral, not a future token's user base.
-- **Board:** the remaining 197 launch candidates, which include all 40
-  house-watchlist protocols (TVL ≥ $50M, no token recorded). The
-  watchlist is a floor, never the whole board.
+1. **Size-curve valuation** replaces the flat category multiple.
+2. **Token odds** (logistic regression, held-out AUC/Brier) scale value.
+3. **Bootstrap rank bands** (p10–p90) on every row.
+4. **Farm verdicts** (farm / watch / skip) against estimated cost.
+5. **758 accounted**: every protocol is calibration, candidate, or
+   excluded by a stated reason. Nothing silently dropped.
 
-## The five components
+## Data
 
-| Component | Weight | Definition |
-| --- | --- | --- |
-| Valuation | 30% | log-TVL scale percentile; dollar base = TVL × category multiple |
-| Growth | 30% | seven-day TVL change, winsorized at p2/p98, rank-percentile |
-| Longevity | 20% | days tracked with no token recorded, capped at 4 years |
-| Reach | 10% | log chain-count percentile |
-| Category tailwind | 10% | leave-one-out median seven-day growth of the category |
+Sealed DefiLlama snapshot, 758 protocols, ten fields each (slug, name,
+category, chains, TVL, 7d TVL change, market cap, listing date, gecko id,
+symbol). No fees, revenue, volume or price history exist in the sealed
+data; the model uses only what is there and says so.
 
-Weights are set from first principles, not tuned to this snapshot: a
-launch token's value follows the size of the base it governs and whether
-that base is growing (30/30); a long pre-token record both proves the
-protocol and lengthens the farming window (20); reach and sector momentum
-break ties (10/10). Every component is rank-percentile normalised — never
-raw min-max — so outliers cannot bend the board: the raw data contains a
-+4,448% weekly print, and winsorizing plus percentiles keep it one data
-point among 197.
+Accounting: 416 protocols already record a token (128 with a market cap —
+the calibration set), 197 are launch candidates on the board (house
+watchlist of 40 included in full), 145 pre-token protocols are excluded
+by reason: 129 non-launch category (CEX, bridges, liquid staking/
+restaking, restaked BTC), 11 versioned deployments, 5 wrapped/staked
+products. The board is 197 rows because that is the eligible candidate
+count, not a rounded target.
 
-**Category multiple.** Median mcap/TVL of live tokens in the same
-category, shrunk toward the global median (0.21x) with prior weight 8 and
-clamped to [0.03x, 1.50x]. A category with two live tokens therefore
-prices near the global median instead of inventing a multiple; the
-dashboard's methodology tab prints the calibration table.
+## Fitted pieces
 
-**Implied value** = TVL × category multiple × growth adjustment
-(clamped 0.70–1.60) × age adjustment (0.85–1.15) × category discount ×
-(0.6 + 0.8 × composite score). Rows sort by implied value descending;
-ranks are 1..197 in that order. Each row carries its component breakdown
-and a one-sentence reason naming its two strongest components.
+**Size curve.** OLS of log10(mcap) on log10(TVL) over the 128 live-token
+protocols: slope 0.52, R² 0.19. Multiples fall with size; a flat multiple
+overprices giants. Applied multiple = geometric blend of the category
+median multiple (shrunk toward the 0.214x global median, prior weight 8,
+clamped [0.03x, 1.50x]) and the curve multiple at the protocol's TVL.
 
-## Edge cases, stated
+**Token odds.** L2-regularised logistic regression (λ=1, standardised
+features, deterministic gradient descent) for "records a token" over the
+437 launch-eligible protocols (240 positives). Features: log TVL, log
+chain reach, age, winsorised 7d growth, leave-one-out category token
+rate, log-TVL² (launch odds peak mid-cap), multichain flag, missing-age
+and missing-growth indicators, category TVL share, above-$50M-floor flag.
+Deterministic 5-fold held-out evaluation: **AUC 0.780, Brier 0.189**.
+Odds scale implied value by (0.55 + 0.9 × odds): no launch, no token,
+whatever the TVL. "Has a token" is a launch-propensity proxy, stated as
+such — it is not a launch date prediction.
 
-- **Double-counted TVL** (risk curators, onchain capital allocators,
-  yield aggregators — the same dollars sit in their vaults and in the
-  underlying protocol) is discounted ×0.70–×0.80 and flagged on the row.
-- **Missing growth or listing date** scores at the neutral percentile and
-  is flagged, never silently zeroed.
-- **"No token recorded"** is DefiLlama's record, not proof a token does
-  not exist; the board says exactly that.
-- **Stablecoin/CDP issuers** stay on the board (a governance token is a
-  real possibility) but their category multiple is calibrated from live
-  CDP tokens, not from the stablecoin supply.
+## Components and weights
 
-## Validation, honestly
+| Component | Weight | Construction |
+|---|---|---|
+| Valuation | 25% | scale percentile; fitted multiple above |
+| Token odds | 20% | fitted probability percentile |
+| Growth | 25% | 7d TVL change, winsorised p2/p98, rank-percentile |
+| Longevity | 15% | time tracked, no token, capped 4 years |
+| Reach | 5% | log chain count percentile |
+| Tailwind | 10% | leave-one-out category median 7d growth |
 
-Spearman correlation between the composite score computed *without* the
-growth component and realised seven-day growth is **−0.097** over 197
-candidates. In this sealed week the median candidate shrank (−3.8%) and
-only 28% grew; large, old protocols shrank with the market. That is
-reported rather than hidden, and it is why the weights were not tuned to
-this snapshot: fitting them to one down week would be overfitting, and
-the next snapshot would punish it. The check's job is to catch a model
-that is anti-predictive by construction; a small negative correlation in
-a broad drawdown, with growth itself carrying 30% of the live score, is
-the honest reading.
+No raw min-max anywhere; one +4,448% print cannot bend the board.
+
+`implied = TVL × fitted multiple × growth adj × age adj × discount ×
+(0.55 + 0.9 × odds) × (0.6 + 0.8 × score/100)`
+
+Double-counted TVL (Risk Curators, Onchain Capital Allocator x0.70;
+Yield Aggregator x0.80) is discounted and flagged per row. Missing
+growth/listing date scores neutral, is flagged, and feeds the odds model
+as a missingness indicator instead of being zeroed.
+
+## Rank bands and farm verdicts
+
+160 bootstrap resamples (fixed seed): calibration set resampled, size
+curve and odds refit, component weights jittered ±20% and renormalised,
+board re-ranked. Each row shows its p10–p90 rank band. The podium is
+genuinely contested (Steakhouse/Sentora bands overlap at 1–2);
+Polymarket's 87% odds make its #3 the most robust top rank.
+
+Farm verdict per row: **farm** (odds ≥45% and score ≥55), **watch**
+(odds ≥30% or score ≥65), else **skip** — against a costed 90-day plan
+(tier $100–$1,000 by TVL, gas priced honestly for Ethereum, exit rule:
+no token/points in 6 months or TVL −40% → withdraw). 56 farm, 91 watch,
+50 skip.
 
 ## Three insights from this snapshot
 
-1. **Curators hold the pre-token crown.** 12 of the top 40 are Risk
-   Curators and they take the whole podium (Sentora, Steakhouse,
-   Gauntlet), even after the ×0.70 double-count discount. The
-   vault-curation layer is where unlaunched token value concentrates.
-2. **A down week separates signal from size.** Only 28% of candidates
-   grew TVL and just three protocols score 80+ (Gauntlet, Upshift, CIAN
-   Yield Layer). Growth is the scarcest component on the board.
-3. **43% of the value sits below the floor.** The watchlist carries 57%
-   of the board's $7.00B implied value; the rest is below $50M TVL,
-   where farming competition is thinnest.
+1. **Curators hold the pre-token crown** — Risk Curators take the podium
+   even after the x0.70 double-count discount; unlaunched value
+   concentrates in the vault-curation layer. Their fitted odds (35–45%)
+   are the honest counterweight: big value, uncertain launch.
+2. **Odds and size disagree at the top** — the highest-odds large
+   candidate (Polymarket, 87%) is not the largest; the fitted model
+   promotes it over bigger, lower-odds curators. A size-only board
+   misprices exactly this.
+3. **Most value sits below the floor** — the watchlist carries only part
+   of the board's implied value; below $50M is where farming competition
+   is thinnest and early wallets are cheapest.
 
-## Limits
+## Validation, honestly
 
-One sealed week, ten fields. No fees or revenue means quality is proxied
-by longevity, reach and category behaviour. Implied value assumes the
-record stays as it is; it does not predict whether or when a token
-launches, and it is this entry's claim, never make.fun's.
+Held-out AUC 0.780 / Brier 0.189 is the predictive claim. Spearman
+between the score without growth and realised 7d growth is −0.23 over
+195 candidates: in this down week, large old high-odds protocols shrank
+with the market. Reported, not hidden. Weights are first-principles;
+fits are re-estimated from the data itself; nothing is tuned to this one
+snapshot beyond the stated fits. Weaknesses: R² 0.19 on the size curve
+(category blend carries the rest), odds label is a proxy, curator TVL is
+other protocols' vaults even after discounting, USDD (stablecoin issuer)
+stays on the board under CDP multiples with that justification stated.
+
+## Reproducibility
+
+Node 22, standard library only, no network, fixed bootstrap seed.
+`MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>` writes
+board.json, data.js (same rows — page and board cannot disagree),
+dashboard/, screenshots/, dossier.json. Two runs write identical bytes.

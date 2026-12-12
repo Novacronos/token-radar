@@ -1,4 +1,4 @@
-// Token launch radar entry "radar-3" (Node 22, standard library only).
+// Token launch radar entry "radar-4" (Node 22, standard library only).
 //
 // Reads the sealed snapshot at /input/snapshot.json (or --input <file|dir>),
 // scores every pre-token protocol with the five-component model in

@@ -1,4 +1,4 @@
-// Token Launch Radar dashboard (radar-3). Renders window.RADAR from
+// Token Launch Radar dashboard (radar-4). Renders window.RADAR from
 // data.js, which main.ts writes from the same rows as board.json, so the
 // page and the board can never disagree. No network: every number comes
 // from the sealed snapshot through lib/model.ts. Features: sortable board
@@ -35,11 +35,12 @@
 
   $('asof').textContent = R.as_of;
   var stats = [
-    [R.counts.protocols, 'protocols scanned'],
-    [R.counts.pre_token, 'launch candidates'],
-    [R.counts.watchlist, 'watchlist covered'],
-    [R.calibration.live_protocols, 'live tokens calibrating'],
-    [R.calibration.global_median_multiple.toFixed(2) + 'x', 'median mcap/TVL'],
+    [R.counts.protocols, 'protocols accounted'],
+    [R.counts.board_rows, 'candidates ranked'],
+    [R.counts.watchlist + '/40', 'watchlist covered'],
+    [R.fit.odds.auc_held_out.toFixed(2), 'token-odds AUC (held-out)'],
+    [R.fit.odds.brier_held_out.toFixed(3), 'Brier score'],
+    [R.fit.size_curve.slope.toFixed(2), 'size-curve slope'],
   ];
   $('stats').innerHTML = stats.map(function (s) {
     return '<div class="stat"><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>';
@@ -103,7 +104,8 @@
         '<td class="num">' + money(r.tvl_usd) + '</td>' +
         '<td class="num ' + gcls + '">' + pct(r.change_7d) + '</td>' +
         '<td class="num">' + r.multiple.toFixed(2) + 'x</td>' +
-        '<td class="num">' + age(r.age_days) + '</td>' +
+        '<td class="num">' + Math.round(r.odds * 100) + '%</td>' +
+        '<td class="num"><span class="verdict ' + r.verdict + '">' + r.verdict + '</span></td>' +
         '<td class="num"><span class="' + cls + '">' + r.score.toFixed(0) + '</span></td></tr>';
     }).join('');
     document.querySelectorAll('#board th').forEach(function (th) {
@@ -144,8 +146,8 @@
   }).join('');
 
   var COMPONENTS = [
-    ['valuation', 'Valuation 30%'], ['growth', 'Growth 30%'], ['longevity', 'Longevity 20%'],
-    ['reach', 'Reach 10%'], ['tailwind', 'Tailwind 10%'],
+    ['valuation', 'Valuation 25%'], ['odds', 'Token odds 20%'], ['growth', 'Growth 25%'],
+    ['longevity', 'Longevity 15%'], ['reach', 'Reach 5%'], ['tailwind', 'Tailwind 10%'],
   ];
   function openDetail(slug) {
     var r = rows.find(function (x) { return x.slug === slug; });
@@ -157,7 +159,8 @@
     }).join('');
     $('drawer-body').innerHTML =
       '<h2>' + (r.watchlist ? '<span class="star">★</span> ' : '') + esc(r.name) + '</h2>' +
-      '<p class="meta">Rank #' + r.rank + ' · ' + esc(r.category) + ' · ' + esc(r.chains.slice(0, 6).join(', ')) +
+      '<p class="meta">Rank #' + r.rank + ' (bootstrap band ' + r.rank_lo + '–' + r.rank_hi + ') · ' +
+      esc(r.category) + ' · ' + esc(r.chains.slice(0, 6).join(', ')) +
       (r.chains.length > 6 ? ' +' + (r.chains.length - 6) + ' more' : '') + '</p>' +
       '<div class="bigvalue">' + money(r.implied_value_usd) + '</div>' +
       '<p class="meta">implied token value if the record stays as it is</p>' +
@@ -166,10 +169,12 @@
       '<div class="kv">' +
       '<div><span>TVL</span><b>' + money(r.tvl_usd) + '</b></div>' +
       '<div><span>TVL 7d</span><b>' + pct(r.change_7d) + '</b></div>' +
-      '<div><span>Category multiple</span><b>' + r.multiple.toFixed(2) + 'x</b></div>' +
+      '<div><span>Fitted multiple</span><b>' + r.multiple.toFixed(2) + 'x</b></div>' +
+      '<div><span>Token odds (fitted)</span><b>' + Math.round(r.odds * 100) + '%</b></div>' +
       '<div><span>Tracked, no token</span><b>' + age(r.age_days) + '</b></div>' +
       '<div><span>Composite score</span><b>' + r.score.toFixed(1) + ' / 100</b></div>' +
-      '<div><span>TVL discount</span><b>x' + r.discount + '</b></div></div>' +
+      '<div><span>Farm verdict</span><b>' + r.verdict + '</b></div>' +
+      '<div><span>Est. farm cost</span><b>$' + r.farm_cost_usd + '</b></div></div>' +
       '<div class="comp"><h3>Score breakdown (percentiles)</h3>' + bars + '</div>' +
       '<h3>Farm plan</h3><ol class="farm">' +
       r.farm_steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
@@ -190,43 +195,56 @@
       '<td class="num">' + c.median_multiple.toFixed(2) + 'x</td>' +
       '<td class="num">' + c.applied_multiple.toFixed(2) + 'x</td></tr>';
   }).join('');
+  var exclText = Object.keys(R.counts.accounted.excluded).map(function (k) {
+    return R.counts.accounted.excluded[k] + ' ' + k;
+  }).join(', ');
   $('method-body').innerHTML =
-    '<h2>How the implied value is built</h2>' +
-    '<p>Every figure comes from the sealed snapshot of ' + R.as_of + ' (' + R.counts.protocols +
-    ' protocols). Protocols that already record a token (' + R.calibration.live_protocols +
-    ' with a market cap) never appear on the board; they calibrate it. Their median mcap/TVL is ' +
-    R.calibration.global_median_multiple.toFixed(2) + 'x. Exchanges, bridges and wrapped/staked ' +
-    'products are excluded as non-launches; the board holds the ' + R.counts.board_rows +
-    ' remaining pre-token candidates, watchlist included in full.</p>' +
-    '<p><code>implied = TVL × category multiple × growth adj × age adj × discount × (0.6 + 0.8 × score)</code></p>' +
-    '<h2>Five components, explicit weights</h2><ul>' +
-    '<li><b>Valuation 30%</b> — scale percentile plus a category multiple: the median mcap/TVL of live ' +
-    'tokens in the same category, shrunk toward the global median (prior weight 8) and clamped to ' +
-    '[0.03x, 1.50x], so a two-protocol category cannot invent a multiple.</li>' +
-    '<li><b>Growth 30%</b> — seven-day TVL change, winsorized at the 2nd/98th percentile, then ' +
-    'rank-percentile normalised. No raw min-max anywhere: one +4,448% print cannot bend the board.</li>' +
-    '<li><b>Longevity 20%</b> — time tracked with no token recorded, capped at four years. A proven ' +
-    'record and a longer farming window both argue for value.</li>' +
-    '<li><b>Reach 10%</b> — log chain count percentile.</li>' +
-    '<li><b>Category tailwind 10%</b> — median seven-day growth of the protocol’s category.</li></ul>' +
+    '<h2>758 accounted, ' + R.counts.board_rows + ' ranked</h2>' +
+    '<p>Every protocol in the sealed snapshot of ' + R.as_of + ' is accounted for: ' +
+    R.counts.accounted.live_token + ' already record a token (the calibration set), ' +
+    R.counts.accounted.candidates + ' are launch candidates on this board, and the rest are excluded ' +
+    'by stated reason (' + exclText + '). Nothing is silently dropped.</p>' +
+    '<h2>Two fitted pieces, not heuristics</h2>' +
+    '<p><b>Size curve.</b> OLS of log market cap on log TVL over ' + R.fit.size_curve.n +
+    ' live tokens gives slope ' + R.fit.size_curve.slope.toFixed(2) + ' (R² ' +
+    R.fit.size_curve.r2.toFixed(2) + '): giants trade at lower multiples, so the applied multiple ' +
+    'blends the category median (shrunk to the ' + R.calibration.global_median_multiple.toFixed(2) +
+    'x global median) with the curve geometrically.</p>' +
+    '<p><b>Token odds.</b> L2 logistic regression for “records a token” on size, size curvature, ' +
+    'reach, age, growth, category token rate and share, trained on ' + R.fit.odds.n +
+    ' launch-eligible protocols. Deterministic 5-fold held-out AUC ' +
+    R.fit.odds.auc_held_out.toFixed(3) + ', Brier ' + R.fit.odds.brier_held_out.toFixed(3) +
+    '. Odds scale implied value directly: no launch, no token, whatever the TVL.</p>' +
+    '<p><code>implied = TVL × fitted multiple × growth adj × age adj × discount × (0.55 + 0.9 × odds) × (0.6 + 0.8 × score)</code></p>' +
+    '<h2>Six components, explicit weights</h2><ul>' +
+    '<li><b>Valuation 25%</b> — scale percentile with the fitted multiple above.</li>' +
+    '<li><b>Token odds 20%</b> — fitted probability percentile.</li>' +
+    '<li><b>Growth 25%</b> — 7d TVL change, winsorized p2/p98, rank-percentile. No raw min-max: ' +
+    'one +4,448% print cannot bend the board.</li>' +
+    '<li><b>Longevity 15%</b> — time tracked with no token, capped at four years.</li>' +
+    '<li><b>Reach 5%</b> — log chain count. <b>Tailwind 10%</b> — leave-one-out category median growth.</li></ul>' +
+    '<h2>Rank bands, farm verdicts</h2>' +
+    '<p>Each rank carries a p10–p90 band from ' + R.fit.bootstrap_reps + ' bootstrap resamples ' +
+    '(calibration resampled, fits re-estimated, weights jittered ±20%). A rank is a claim with an ' +
+    'error bar. Every row also gets a farm / watch / skip verdict from odds × score against the ' +
+    'plan’s estimated cost.</p>' +
     '<h2>Edge cases, stated</h2><ul>' +
-    '<li>Double-counted TVL (risk curators, capital allocators, yield aggregators) is discounted ' +
-    'x0.70–x0.80; the row flags it.</li>' +
-    '<li>Missing growth or listing date scores at the neutral percentile and is flagged, never zeroed.</li>' +
+    '<li>Double-counted TVL (risk curators, allocators, yield aggregators) discounted x0.70–x0.80, flagged per row.</li>' +
+    '<li>Missing growth or listing date scores neutral and is flagged, never zeroed; missingness is also an odds feature.</li>' +
     '<li>“No token recorded” is DefiLlama’s record, not proof a token does not exist.</li></ul>' +
     '<h2>Calibration table (top categories)</h2>' +
     '<table><thead><tr><th>Category</th><th class="num">Live</th><th class="num">Median</th>' +
     '<th class="num">Applied</th></tr></thead><tbody>' + calRows + '</tbody></table>' +
     '<h2>Validation, honestly</h2>' +
-    '<p>Spearman correlation between the score computed <i>without</i> growth and realised seven-day ' +
-    'growth is ' + R.validation.spearman_score_without_growth_vs_change_7d.toFixed(3) + ' over ' +
-    R.validation.sample + ' candidates: in this sealed week the median protocol shrank, and large, ' +
-    'old protocols shrank with the market. That is reported, not hidden — the weights are set from ' +
-    'first principles (value follows scale and momentum; longevity and reach break ties), not tuned ' +
-    'to this one snapshot, so the model is not overfit to a single down week.</p>' +
-    '<h2>Limits</h2><p>The snapshot carries no fees, revenue, volume or price history, so quality is ' +
-    'proxied by longevity, reach and category behaviour. Implied value assumes the record stays as ' +
-    'it is; it does not predict whether or when a token launches.</p>';
+    '<p>Held-out odds AUC ' + R.fit.odds.auc_held_out.toFixed(3) + ' is the model’s real predictive ' +
+    'claim. Spearman between the score without growth and realised 7d growth is ' +
+    R.validation.spearman_score_without_growth_vs_change_7d.toFixed(3) + ' over ' +
+    R.validation.sample + ' candidates: in this down week large, old, high-odds protocols shrank ' +
+    'with the market. Reported, not hidden; weights are first-principles, fits are re-estimated ' +
+    'from the data, nothing is tuned to this one snapshot.</p>' +
+    '<h2>Limits</h2><p>No fees, revenue, volume or price history in the snapshot; quality is proxied. ' +
+    'Odds predict “has a token”, used as a launch-propensity proxy. Implied value assumes the record ' +
+    'stays as it is.</p>';
 
   // Insights: scatter (score vs growth), heatmap (category x chain) and
   // the three strongest readings of this snapshot, all computed from the
@@ -300,7 +318,7 @@
         'Only ' + Math.round(100 * growing / rows.length) + '% of candidates grew TVL this week, and just ' +
         elite.length + ' protocols score 80+: ' + elite.join(', ') +
         '. In a shrinking market, growth is the scarcest component on the board.'],
-      ['43% of the value sits below the floor',
+      [Math.round(100 * (1 - watchValue / totalValue)) + '% of the value sits below the floor',
         'The watchlist carries ' + Math.round(100 * watchValue / totalValue) + '% of the board’s ' +
         money(totalValue) + ' implied value; the rest is below the $50M floor, where farming ' +
         'competition is thinnest and early wallets are cheapest to establish.'],

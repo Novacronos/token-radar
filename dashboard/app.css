@@ -105,3 +105,8 @@ ol.farm li{margin:9px 0;color:#d7e6f2}
   .filters input{min-width:140px}
   table{min-width:720px}
 }
+
+.verdict{padding:1px 8px;border-radius:999px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.verdict.farm{background:rgba(46,230,168,.18);color:#2ee6a8}
+.verdict.watch{background:rgba(255,196,64,.16);color:#ffc440}
+.verdict.skip{background:rgba(147,169,189,.16);color:#93a9bd}
