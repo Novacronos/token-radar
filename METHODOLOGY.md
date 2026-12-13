@@ -131,3 +131,67 @@ Node 22, standard library only, no network, fixed bootstrap seed.
 `MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>` writes
 board.json, data.js (same rows — page and board cannot disagree),
 dashboard/, screenshots/, dossier.json. Two runs write identical bytes.
+
+## A worked example, end to end
+
+Take a hypothetical candidate with $200M TVL in a category whose live
+median multiple is 0.40x, shrinking toward the 0.214x global median
+with prior weight 8. If the category has, say, 12 live protocols, the
+shrunk category multiple lands near 0.33x. The size curve at $200M TVL
+implies a lower multiple than at $20M, because the fitted slope of
+0.52 means market cap grows roughly with the square root of TVL. The
+geometric blend of the two is the applied multiple; suppose it comes
+out at 0.28x. Raw implied value before adjustments is therefore about
+$56M.
+
+Now the adjustments apply in order. Growth: a candidate whose TVL rose
+over the last 7 days gets a multiplier above one, a shrinking one
+below, both bounded so a single week cannot dominate a multi-year
+record. Age: a protocol tracked for three years without a token is
+not penalised for patience, but the cap at four years stops sheer
+survival from swamping every other signal. Discount: if the category
+double-counts TVL, the stated factor (0.70 or 0.80) applies here and
+is flagged on the row. Odds: at 60% fitted odds the odds factor is
+0.55 + 0.9 x 0.60 = 1.09; at 20% odds it is 0.73. That spread is the
+model's main opinion: two protocols with identical TVL and multiples
+can differ by half again in implied value purely on launch propensity.
+Finally the score factor (0.6 + 0.8 x score/100) ties the headline
+value back to the composite, so the board order and the score column
+tell the same story instead of drifting apart.
+
+The bootstrap then asks how stable that row's rank is. Resampling the
+calibration set moves the size curve and the category medians;
+jittering the weights by up to 20% moves the composite; refitting the
+odds moves the propensity. A row whose p10-p90 band spans ranks 4 to
+31 is a different kind of claim from one spanning 4 to 7, and the
+dashboard shows the band precisely so a reader does not over-trust
+adjacent ranks.
+
+## How this model could be wrong, specifically
+
+Three failure modes would each break a different part of the board.
+First, if launch propensity has decoupled from the features used here
+— for example if points programs now decide launches almost alone —
+the odds component would misrank systematically, and the held-out AUC
+on a future snapshot would fall toward 0.5. That is measurable, and
+the model should be refit or retired if it happens. Second, if the
+relationship between TVL and market cap steepens (slope toward 1),
+the size curve would underprice giants; the category blend bounds
+that error but does not remove it. Third, if curator TVL is mostly
+the same capital counted several times over, even the 0.70 discount
+is too gentle and the podium is an artefact. The flags exist so a
+reader who believes the third story can filter curators out and read
+the board underneath them.
+
+## Sensitivity, in one paragraph
+
+No single knob owns the board. Removing the odds factor entirely
+reorders the top twenty but keeps the same names in it; removing the
+size curve and using flat category multiples inflates the largest
+rows and is exactly the radar-3 behaviour this model replaced.
+Doubling the growth weight makes the board chase one week's prints,
+which the winsorisation only partly tames — that is why growth sits
+at 25% and not higher. The weights are therefore best read as a
+statement of relative trust: fitted quantities (valuation, odds)
+carry 45% between them, observed momentum 25%, and slow structural
+signals (longevity, reach, tailwind) the remaining 30%.

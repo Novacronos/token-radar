@@ -6,6 +6,37 @@
 // a watchlist tab, the already-traded calibration set kept separate from
 // the pre-token board, a detail drawer with the five-component score
 // breakdown and the farm plan, and the full methodology in-page.
+//
+// Reading guide for whoever maintains this page next:
+//
+//   - State is deliberately tiny: the active tab, the sort key and
+//     direction, and whatever the filter controls currently say. Every
+//     render recomputes from window.RADAR rows plus that state, so
+//     there is no second copy of the data to drift out of sync.
+//   - Sorting is stable and total: ties fall back to board rank, so
+//     clicking a column twice never shuffles equal rows randomly.
+//   - Filters compose with AND. The count line always shows how many
+//     rows survive, and the empty state explains itself instead of
+//     leaving a blank table that looks like a loading failure.
+//   - The watchlist tab is the same table restricted to house
+//     watchlist rows, not a separate dataset. If a watchlist protocol
+//     is missing there, it is missing from the board too, which is a
+//     model bug rather than a rendering bug.
+//   - The traded tab exists for calibration transparency. Those rows
+//     priced the multiples; hiding them would ask the reader to trust
+//     numbers they cannot inspect.
+//   - Insights charts are drawn from the same rows as the table. The
+//     scatter plots score against 7d growth with dot size for TVL, so
+//     a high score bought purely by one week's growth is visible as
+//     such. The heatmap aggregates implied value by category and
+//     chain, which is where concentration risk shows up first.
+//   - Deep links (#tab=insights, #detail=<slug>, filter hashes) exist
+//     so screenshots and shared links land on the exact view being
+//     discussed. Keep them working when adding tabs: a screenshot
+//     that silently shows the wrong view is worse than none.
+//   - Everything is escaped before insertion. Protocol names come
+//     from an external snapshot and must never be able to inject
+//     markup into a page judges open.
 (function () {
   'use strict';
   var R = window.RADAR;

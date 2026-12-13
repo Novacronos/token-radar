@@ -42,6 +42,53 @@
 // longevity and reach proxies. Growth and tailwind remain mildly
 // redundant by construction; the leave-one-out tailwind and the lower
 // tailwind weight bound that redundancy rather than removing it.
+//
+// Pipeline, in the order buildRadar runs it:
+//
+//   1. Parse and validate the snapshot. A malformed snapshot is a hard
+//      error, never a partial board: an entry that silently ranks half
+//      the universe is worse than one that refuses to run.
+//   2. Split the universe three ways. Protocols that already record a
+//      token form the calibration set (only those with a market cap
+//      price the multiples). Pre-token protocols are either launch
+//      candidates or exclusions with a stated reason. The three counts
+//      always sum to the snapshot size, and the dashboard header shows
+//      them, so a reader can audit the split instead of trusting it.
+//   3. Fit the size curve on the calibration set. Log-log OLS is the
+//      simplest model that captures "multiples fall with size"; a
+//      fancier curve would fit 128 points harder than they deserve.
+//   4. Compute category medians with shrinkage. A category with two
+//      live protocols should not set its own multiple with the same
+//      confidence as one with forty, hence the prior weight pulling
+//      thin categories toward the global median.
+//   5. Fit token odds on the launch-eligible universe and evaluate
+//      them held-out before using them. The AUC and Brier score are
+//      computed from folds the model never trained on; quoting
+//      in-sample fit would flatter the model by construction.
+//   6. Score every candidate on the six components, all as rank
+//      percentiles within the candidate set. Percentiles make the
+//      components commensurable without pretending their raw units
+//      are, and they bound the influence of any single outlier print.
+//   7. Convert score and fitted quantities into implied value with
+//      the multiplicative formula documented in METHODOLOGY.md. Every
+//      factor is bounded, so no single input can produce an absurd
+//      headline number on its own.
+//   8. Bootstrap the whole fit to attach a rank band to each row.
+//      Resampling only the calibration set would understate the
+//      uncertainty; jittering the weights as well admits that the
+//      weight choices themselves are judgement, not measurement.
+//   9. Attach farm plans and verdicts last, from the finished rows,
+//      so the plan a reader sees is always priced against the same
+//      numbers the board displays.
+//
+// Determinism is a design constraint, not an accident: the bootstrap
+// uses a fixed-seed PRNG, the logistic fit uses deterministic
+// gradient descent with a fixed iteration count, and no wall-clock or
+// network input reaches the model. Two runs on one snapshot write
+// identical bytes, which is what makes the board auditable after the
+// fact. If a future snapshot adds fields (fees, revenue), the honest
+// upgrade path is a quality component fitted the same way, not a
+// hand-weighted bonus bolted onto the score.
 
 import { PREVIOUS_RANK } from './previous.ts';
 

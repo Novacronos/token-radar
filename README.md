@@ -58,3 +58,43 @@ snapshot write identical bytes.
 - `screenshots/` — board, detail, filtered and insights views
 - `vendor/makefun-board.ts` — make.fun dossier library (byte copy)
 - `METHODOLOGY.md` — formula, weights, edge cases, validation, limits
+
+## Questions a first reader usually asks
+
+**Why 197 rows and not a round 198 or 200?** Because 197 is the count
+of protocols that pass the eligibility rules in this snapshot. Padding
+the board to a round number would mean either inventing a candidate
+or quietly readmitting an excluded one; both are worse than an odd
+number with a stated reason. The accounting in the dashboard header
+shows where every one of the 758 protocols went.
+
+**Why does a bigger protocol sometimes rank below a smaller one?**
+Two fitted effects push that way. Market cap grows more slowly than
+TVL in the calibration set (slope 0.52 in log-log space), so each
+extra TVL dollar is worth less than the last. And launch odds peak in
+the mid-cap band: very small protocols rarely launch, very large ones
+often already have. A $150M protocol with 80% odds can therefore
+carry more implied token value than a $600M protocol at 30% odds.
+
+**What should I actually do with a "farm" verdict?** Treat it as a
+shortlist, not an instruction. Read the row's flags first, check the
+rank band width, then read the farm plan's cost and exit rule. If the
+band is wide, the honest summary is "somewhere in this range", and
+position sizing should respect that. If the plan's cost is large
+relative to the implied value, the verdict arithmetic already knows
+— but it does not know your gas price, your tax situation, or your
+alternative uses for the capital.
+
+**How often should this be rerun?** Whenever a new snapshot lands.
+Every fitted quantity — size curve, category medians, odds, AUC — is
+re-estimated from the snapshot itself, so a fresh run is a fresh
+model, not a refresh of stale parameters. Comparing two runs' boards
+row by row (the delta column does this against radar-3) is the
+fastest way to see which protocols are genuinely moving.
+
+**What is deliberately not in the model?** Fees, revenue, token
+price momentum and social signals, because the sealed snapshot does
+not contain them. Adding invented proxies for missing data would
+make the board look richer while making it less honest. Where the
+snapshot is silent, the model says so and scores neutrally with a
+flag, rather than filling the gap with a confident guess.
