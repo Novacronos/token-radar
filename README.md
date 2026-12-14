@@ -98,3 +98,19 @@ not contain them. Adding invented proxies for missing data would
 make the board look richer while making it less honest. Where the
 snapshot is silent, the model says so and scores neutrally with a
 flag, rather than filling the gap with a confident guess.
+
+## Evidence at a glance
+
+| Claim | Number | Where to check |
+| --- | --- | --- |
+| Protocols accounted for | 758 (416 live-token, 197 candidates, 145 excluded by stated reason) | dashboard header, `data.js` counts |
+| Watchlist coverage | 40 / 40 | board rows flagged watchlist |
+| Token-odds accuracy | held-out AUC 0.780, Brier 0.189 | METHODOLOGY.md, validation section |
+| Size-curve fit | slope 0.52, R² 0.19, n=128 live protocols | METHODOLOGY.md, calibration |
+| Rank stability | median top-40 bootstrap band 3.5 ranks | per-row p10–p90 bands |
+| Verdict split | 47 farm / 68 watch / 82 skip | board verdict column |
+| Determinism | two runs on the same snapshot produce identical output | rerun and diff `board.json` |
+
+If a number on the dashboard ever disagrees with this table, the
+dashboard is wrong by construction — both read the same `data.js`
+the model wrote, and the table was computed from that file.

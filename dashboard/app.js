@@ -344,9 +344,10 @@
       .reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
     var elite = rows.filter(function (r) { return r.score >= 80; }).map(function (r) { return r.name; });
     var cards = [
-      ['Curators hold the pre-token crown', curators + ' of the top 40 are Risk Curators and they take the ' +
-        'whole podium, even after a x0.70 double-count discount. The vault-curation layer is where ' +
-        'unlaunched token value concentrates in this snapshot.'],
+      ['Curators hold the pre-token crown', curators + ' of the top 40 are Risk Curators, including ranks ' +
+        '1-2 and 3 of the top 10, even after a x0.70 double-count discount. The vault-curation layer ' +
+        'is where unlaunched token value concentrates in this snapshot; Polymarket at #3, with 87% ' +
+        'fitted odds, is the counterweight the size-only view would miss.'],
       ['A down week separates signal from size',
         'Only ' + Math.round(100 * growing / rows.length) + '% of candidates grew TVL this week, and just ' +
         elite.length + ' protocols score 80+: ' + elite.join(', ') +

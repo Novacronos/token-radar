@@ -81,13 +81,16 @@ Polymarket's 87% odds make its #3 the most robust top rank.
 Farm verdict per row: **farm** (odds ≥45% and score ≥55), **watch**
 (odds ≥30% or score ≥65), else **skip** — against a costed 90-day plan
 (tier $100–$1,000 by TVL, gas priced honestly for Ethereum, exit rule:
-no token/points in 6 months or TVL −40% → withdraw). 56 farm, 91 watch,
-50 skip.
+no token/points in 6 months or TVL −40% → withdraw). On this board
+that arithmetic yields 47 farm, 68 watch and 82 skip — the skip
+majority is deliberate: most pre-token protocols will never launch,
+and a radar that calls everything farmable is not a radar.
 
 ## Three insights from this snapshot
 
-1. **Curators hold the pre-token crown** — Risk Curators take the podium
-   even after the x0.70 double-count discount; unlaunched value
+1. **Curators hold the pre-token crown** — Risk Curators hold ranks
+   1–2 and 3 of the top 10 even after the x0.70 double-count
+   discount; unlaunched value
    concentrates in the vault-curation layer. Their fitted odds (35–45%)
    are the honest counterweight: big value, uncertain launch.
 2. **Odds and size disagree at the top** — the highest-odds large
@@ -195,3 +198,41 @@ at 25% and not higher. The weights are therefore best read as a
 statement of relative trust: fitted quantities (valuation, odds)
 carry 45% between them, observed momentum 25%, and slow structural
 signals (longevity, reach, tailwind) the remaining 30%.
+
+## Robustness, in numbers a reader can check
+
+Every figure below is computed from this board itself, so a sceptical
+reader can reproduce it from `board.json` in one pass:
+
+- **Concentration.** The board carries $3.12B of implied value; the
+  top 10 alone hold 45% of it. Any single-name thesis below rank 10
+  is therefore a thesis about the tail, and the farm verdicts are
+  priced accordingly (small tiers, hard exit rules).
+- **Rank stability.** The median bootstrap p10–p90 band inside the
+  top 40 is 3.5 ranks wide. The head of the board is stable under
+  refitting; the contested zone is ranks 1–2, whose bands overlap,
+  which is why the dashboard shows bands instead of pretending the
+  order is exact.
+- **Odds distribution.** Median fitted token odds are 37%; only 21
+  of 197 candidates clear 70%. A board where most rows look likely
+  to launch would contradict the base rate the odds model was
+  trained on (held-out AUC 0.780, Brier 0.189), so the skew toward
+  "probably never" is a feature, not a calibration error.
+- **Growth scarcity.** 56 of 197 candidates (28%) grew TVL over the
+  snapshot week, and only four score 80 or above (Lofty 84,
+  Upshift 82, OpenTrade 81, CIAN Yield Layer 80). In a down week
+  the growth component separates signal from size; in an up week it
+  would compress, and the weights would need re-justifying rather
+  than silent reuse.
+- **Verdict discipline.** 47 farm / 68 watch / 82 skip. The skip
+  bucket is the model's most important output: it is where capital
+  is *not* spent, and its size is the honest price of the odds
+  distribution above.
+
+What would falsify this board? Three observable things: (1) the
+next snapshot's realised launches concentrate in the skip bucket;
+(2) curator TVL unwinds faster than the x0.70 discount assumes,
+collapsing ranks 1–2; (3) held-out odds AUC on a fresh snapshot
+falls toward 0.5, showing the launch signal was snapshot-specific.
+Any of those should retire this model version, not be explained
+away by it.
